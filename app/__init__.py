@@ -10,21 +10,23 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
 class Config:
-    DATABASE = "recipes.db"
-    JWT_SECRET = os.environ.get("JWT_SECRET")
+    JWT_SECRET = os.environ["JWT_SECRET"]
     JWT_ALGORITHM = "HS256"
-    TOKEN_TTL_MINUTES = 15
 
 class TestingConfig(Config):
-    TOKEN_TTL_MINUTES = 60
+    DATABASE= os.environ["TESTING_DATABASE_PATH"]
+    TOKEN_TTL_MINUTES = os.environ["TOKEN_TTL_MINUTES"]
+    DEBUG = True
     pass
 
 class DevelopmentConfig(Config):
-    DATABASE = "recipes-dev.db"
+    DATABASE = os.environ["DEV_DATABASE_PATH"]
+    TOKEN_TTL_MINUTES = os.environ["TOKEN_TTL_MINUTES"]
     DEBUG = True
 
 class ProductionConfig(Config):
-    DATABASE = "recipes.db"
+    DATABASE = os.environ["PROD_DATABASE_PATH"]
+    TOKEN_TTL_MINUTES = os.environ["TOKEN_TTL_MINUTES"]
     DEBUG = False
 
 config_map = {
@@ -35,9 +37,11 @@ config_map = {
 
 def create_app(config_name):
     app = Flask(__name__)
+    print(">>> create_app CALLED with:", config_name)
 
     config_class = config_map[config_name]
     app.config.from_object(config_class) # load settings from the Config class
+    print("Selected config:", config_name, "DEBUG =", app.config.get("DEBUG"))
 
     if not app.config["JWT_SECRET"]:
         raise RuntimeError(
@@ -201,7 +205,7 @@ def create_app(config_name):
             {
                 "token": issue_token(row),
                 "token_type": "Bearer",
-                "expires_in": TOKEN_TTL_MINUTES * 60,
+                "expires_in": app.config["TOKEN_TTL_MINUTES"] * 60,
                 "user": user_to_dict(row),
             }
         )
