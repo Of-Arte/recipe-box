@@ -4,7 +4,8 @@ from flask import Blueprint, g, jsonify, request
 
 from app import get_db, is_owner_or_admin, login_required
 
-from app.services.recipe_service import list_recipes_for_user
+from app.services.recipe_service import list_recipes_for_user, get_recipe_for_user
+
 
 
 recipes_bp = Blueprint("recipes", __name__)
@@ -29,17 +30,9 @@ def list_recipes():
 
 @recipes_bp.get("/<int:recipe_id>")
 def get_recipe(recipe_id):
-    row = get_db().execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
-    if row is None:
-        return jsonify({"error": "recipe not found"}), 404
-    if not row["is_public"]:
-        if g.current_user is None:
-            return jsonify({"error": "authentication required"}), 401
-        if not is_owner_or_admin(row):
-            return jsonify({"error": "this recipe is private"}), 403
-    return jsonify(recipe_to_dict(row))
+    user = g.current_user
+    body, status = get_recipe_for_user(recipe_id, user)
+    return jsonify(body), status
 
 
 @recipes_bp.post("")
