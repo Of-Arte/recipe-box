@@ -1,10 +1,8 @@
 import sqlite3
 
 from flask import Blueprint, g, jsonify, request
-
-from app import get_db, is_owner_or_admin, login_required
-
-from app.services.recipe_service import list_recipes_for_user, get_recipe_for_user
+from ..auth_helpers import get_db, is_owner_or_admin, login_required
+from ..services.recipe_service import list_recipes_for_user, list_public_recipes, get_recipe_for_user
 
 
 
@@ -26,6 +24,11 @@ def recipe_to_dict(row):
 def list_recipes():
     user = g.current_user
     recipes = list_recipes_for_user(user)
+    return jsonify(recipes)
+
+@recipes_bp.get("/public")
+def get_public_recipes():
+    recipes = list_public_recipes()
     return jsonify(recipes)
 
 @recipes_bp.get("/<int:recipe_id>")

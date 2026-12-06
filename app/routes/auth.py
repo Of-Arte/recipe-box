@@ -1,9 +1,10 @@
 import sqlite3
 
 from flask import Blueprint, g, jsonify, request
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import generate_password_hash
+from ..auth_helpers import admin_required, login_required, get_db
+from ..services.auth_service import issue_token, authenticate_user
 
-from app import admin_required, get_db, issue_token, login_required
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -53,17 +54,17 @@ def login():
     password = data.get("password") or ""
     if not username or not password:
         return jsonify({"error": "username and password are required"}), 400
-    row = get_db().execute(
-        "SELECT * FROM users WHERE username = ?", (username,)
-    ).fetchone()
-    if row is None or not check_password_hash(row["password_hash"], password):
+    user = authenticate_user(username, password)
+    if user is None:
         return jsonify({"error": "invalid username or password"}), 401
+    
+    token = issue_token(user)
     return jsonify(
         {
-            "token": issue_token(row),
+            "token": token,
             "token_type": "Bearer",
             "expires_in": 60 * 60,
-            "user": user_to_dict(row),
+            "user": user_to_dict(user),
         }
     )
 

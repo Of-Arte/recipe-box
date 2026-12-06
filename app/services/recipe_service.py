@@ -1,4 +1,4 @@
-from .. import get_db
+from ..auth_helpers import get_db
 
 def recipe_to_dict(row):
     return {
@@ -23,6 +23,13 @@ def list_recipes_for_user(user):
             "SELECT * FROM recipes WHERE is_public = 1 OR user_id = ? ORDER BY id",
             (user["id"],),
         ).fetchall()
+    return [recipe_to_dict(row) for row in rows]
+
+def list_public_recipes():
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
+    ).fetchall()
     return [recipe_to_dict(row) for row in rows]
 
 def get_recipe_for_user(recipe_id, user):
