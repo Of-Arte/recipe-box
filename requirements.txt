@@ -1,3 +1,5 @@
 flask
 pyjwt
 python-dotenv
+flask_sqlalchemy
+

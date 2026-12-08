@@ -13,13 +13,16 @@ class Config:
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
 
+
 class DevelopmentConfig(Config):
     DEBUG = True
-
+    DATABASE = os.environ.get("DEV_DATABASE_PATH", "recipes-dev.db")
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.environ.get("DEV_DATABASE_PATH", "recipes-dev.db")}"
 
 class TestingConfig(Config):
     TESTING = True
     DATABASE = os.environ.get("TEST_DATABASE_PATH", "test.db")
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.environ.get("TEST_DATABASE_PATH", "test.db")}"
 
 
 class ProductionConfig(Config):
