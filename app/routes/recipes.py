@@ -1,25 +1,18 @@
-import sqlite3
-
 from flask import Blueprint, g, jsonify, request
-from ..auth_helpers import get_db, is_owner_or_admin, login_required
-from ..services.recipe_service import list_recipes_for_user, list_public_recipes, get_recipe_for_user
+from sqlalchemy.exc import IntegrityError
+from ..extensions import db
+from ..models import Recipe
+from ..auth_helpers import is_owner_or_admin, login_required
+from ..services.recipe_service import (
+    list_recipes_for_user,
+    list_public_recipes,
+    get_recipe_for_user,
+    recipe_model_to_dict,
+)
 
 recipes_bp = Blueprint("recipes", __name__)
 
-
-def recipe_to_dict(row):
-    return {
-        "id": row["id"],
-        "title": row["title"],
-        "ingredients": row["ingredients"],
-        "instructions": row["instructions"],
-        "is_public": bool(row["is_public"]),
-        "user_id": row["user_id"],
-    }
-
-
 @recipes_bp.get("")
-@login_required
 def list_recipes():
     user = g.current_user
     recipes = list_recipes_for_user(user)
@@ -31,7 +24,6 @@ def get_public_recipes():
     return jsonify(recipes)
 
 @recipes_bp.get("/<int:recipe_id>")
-@login_required
 def get_recipe(recipe_id):
     user = g.current_user
     body, status = get_recipe_for_user(recipe_id, user)
@@ -42,71 +34,75 @@ def get_recipe(recipe_id):
 @login_required
 def create_recipe():
     data = request.get_json(silent=True)
+
     if not data or not data.get("title") or not data.get("ingredients"):
         return jsonify({"error": "title and ingredients are required"}), 400
-    db = get_db()
+
+    recipe = Recipe(
+        title=data["title"],
+        ingredients=data["ingredients"],
+        instructions=data.get("instructions", ""),
+        is_public=int(bool(data.get("is_public", True))),
+        user_id=g.current_user["id"],
+    )
+
+    db.session.add(recipe)
     try:
-        cur = db.execute(
-            "INSERT INTO recipes (title, ingredients, instructions, is_public, user_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (
-                data["title"],
-                data["ingredients"],
-                data.get("instructions", ""),
-                1 if data.get("is_public", True) else 0,
-                g.current_user["id"],
-            ),
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         return jsonify({"error": "a recipe with that title already exists"}), 409
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (cur.lastrowid,)
-    ).fetchone()
-    return jsonify(recipe_to_dict(row)), 201
+
+    return jsonify(recipe_model_to_dict(recipe)), 201
 
 
 @recipes_bp.patch("/<int:recipe_id>")
 @login_required
 def update_recipe(recipe_id):
-    db = get_db()
-    row = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
-    if row is None:
+    recipe = Recipe.query.get(recipe_id)
+
+    if recipe is None:
         return jsonify({"error": "recipe not found"}), 404
-    if not is_owner_or_admin(row, g.current_user):
+
+    if not is_owner_or_admin(recipe, g.current_user):
         return jsonify({"error": "you can only edit your own recipes"}), 403
+
     data = request.get_json(silent=True)
+
     if not data:
         return jsonify({"error": "a JSON body is required"}), 400
-    fields, values = [], []
+
+    if not any(field in data for field in ("title", "ingredients", "instructions", "is_public")):
+        return jsonify({"error": "nothing to update"}), 400
+
     for column in ("title", "ingredients", "instructions"):
         if column in data:
-            fields.append(f"{column} = ?")
-            values.append(data[column])
+            setattr(recipe, column, data[column])
+
     if "is_public" in data:
-        fields.append("is_public = ?")
-        values.append(1 if data["is_public"] else 0)
-    if not fields:
-        return jsonify({"error": "nothing to update"}), 400
-    values.append(recipe_id)
+        recipe.is_public = int(bool(data["is_public"]))
+
     try:
-        db.execute(f"UPDATE recipes SET {', '.join(fields)} WHERE id = ?", values)
-        db.commit()
-    except sqlite3.IntegrityError:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         return jsonify({"error": "a recipe with that title already exists"}), 409
-    row = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
-    return jsonify(recipe_to_dict(row))
+
+    return jsonify(recipe_model_to_dict(recipe))
 
 
 @recipes_bp.delete("/<int:recipe_id>")
 @login_required
 def delete_recipe(recipe_id):
-    db = get_db()
-    row = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
-    if row is None:
+    recipe = Recipe.query.get(recipe_id)
+
+    if recipe is None:
         return jsonify({"error": "recipe not found"}), 404
-    if not is_owner_or_admin(row, g.current_user):
+
+    if not is_owner_or_admin(recipe, g.current_user):
         return jsonify({"error": "you can only delete your own recipes"}), 403
-    db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
-    db.commit()
+        
+    db.session.delete(recipe)
+    db.session.commit()
+
     return "", 204

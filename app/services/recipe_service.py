@@ -1,47 +1,51 @@
-from ..auth_helpers import get_db
+from ..models import Recipe
+from ..extensions import db
 
-def recipe_to_dict(row):
+def recipe_model_to_dict(recipe: Recipe) -> dict:
     return {
-        "id": row["id"],
-        "title": row["title"],
-        "ingredients": row["ingredients"],
-        "instructions": row["instructions"],
-        "is_public": bool(row["is_public"]),
-        "user_id": row["user_id"],
+        "id": recipe.id,
+        "title": recipe.title,
+        "ingredients": recipe.ingredients,
+        "instructions": recipe.instructions,
+        "is_public": bool(recipe.is_public),
+        "user_id": recipe.user_id,
     }
 
+
 def list_recipes_for_user(user):
-    db = get_db()
+    query = Recipe.query
+
     if user is None:
-        rows = db.execute(
-            "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
-        ).fetchall()
+        recipes = query.filter(Recipe.is_public == 1).order_by(Recipe.id).all()
+        return [recipe_model_to_dict(r) for r in recipes]
+
     elif user["role"] == "admin":
-        rows = db.execute("SELECT * FROM recipes ORDER BY id").fetchall()
+        recipes = query.order_by(Recipe.id).all()
+        return [recipe_model_to_dict(r) for r in recipes]
+
     else:
-        rows = db.execute(
-            "SELECT * FROM recipes WHERE is_public = 1 OR user_id = ? ORDER BY id",
-            (user["id"],),
-        ).fetchall()
-    return [recipe_to_dict(row) for row in rows]
+        recipes = query.filter(
+            (Recipe.is_public == 1) | (Recipe.user_id == user["id"])
+        ).order_by(Recipe.id).all()
+        return [recipe_model_to_dict(r) for r in recipes]
+
 
 def list_public_recipes():
-    db = get_db()
-    rows = db.execute(
-        "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
-    ).fetchall()
-    return [recipe_to_dict(row) for row in rows]
+    query = Recipe.query
+
+    recipes = Recipe.query.filter(Recipe.is_public == 1).order_by(Recipe.id).all()
+    return [recipe_model_to_dict(r) for r in recipes]
 
 def get_recipe_for_user(recipe_id, user):
-    db = get_db()
-    row = db.execute(
-        "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
-    ).fetchone()
-    if row is None:
+    recipe = Recipe.query.get(recipe_id)
+
+    if recipe is None:
         return ({"error": "recipe not found"}, 404)
-    if not row["is_public"]:
+
+    if not recipe.is_public:
         if user is None:
             return ({"error": "authentication required"}, 401)
-        if not (user["role"] == "admin" or row["user_id"] == user["id"]):
+        if not (user["role"] == "admin" or recipe.user_id == user["id"]):
             return ({"error": "this recipe is private"}, 403)
-    return (recipe_to_dict(row), 200)
+
+    return (recipe_model_to_dict(recipe), 200)

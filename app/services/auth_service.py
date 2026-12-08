@@ -2,8 +2,8 @@ import jwt
 
 from datetime import datetime, timedelta, timezone
 from flask import current_app
-from ..auth_helpers import get_db
 from werkzeug.security import check_password_hash
+from ..models import Recipe, User
 
 def issue_token(user):
     config = current_app.config
@@ -21,11 +21,9 @@ def authenticate_user(username, password):
         if not username or not password:
             return None
         
-        row = get_db().execute(
-            "SELECT * FROM users WHERE username = ?", (username,)
-        ).fetchone()
+        user = User.query.filter_by(username=username).first()
         
-        if row is None or not check_password_hash(row["password_hash"], password):
+        if user is None or not check_password_hash(user.password, password):
             return None
 
-        return row
+        return user

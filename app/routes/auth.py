@@ -78,5 +78,13 @@ def me():
 @auth_bp.get("/users")
 @admin_required
 def list_users():
-    rows = get_db().execute("SELECT * FROM users ORDER BY id").fetchall()
-    return jsonify([user_to_dict(r) for r in rows])
+    users = User.query.order_by(User.id).all()
+    body = [
+        {
+            "id": user.id,
+            "username": user.username,
+            "role": user.role,
+        }
+        for user in users
+    ]
+    return jsonify(body)

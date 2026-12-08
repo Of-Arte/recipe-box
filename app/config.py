@@ -9,24 +9,27 @@ class Config:
     JWT_SECRET = os.environ.get("JWT_SECRET")
     JWT_ALGORITHM = "HS256"
     TOKEN_TTL_MINUTES = 60
-    DATABASE = os.environ.get("DATABASE_PATH", "recipes.db")
+    DATABASE = os.environ.get("DATABASE_PATH", "instance/recipes.db")
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
-
 
 
 class DevelopmentConfig(Config):
     DEBUG = True
-    DATABASE = os.environ.get("DEV_DATABASE_PATH", "recipes-dev.db")
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.environ.get("DEV_DATABASE_PATH", "recipes-dev.db")}"
+    DATABASE = os.environ.get("DEV_DATABASE_PATH", "instance/recipes-dev.db")
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
+
 
 class TestingConfig(Config):
     TESTING = True
-    DATABASE = os.environ.get("TEST_DATABASE_PATH", "test.db")
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.environ.get("TEST_DATABASE_PATH", "test.db")}"
+    DATABASE = os.environ.get("TESTING_DATABASE_PATH", "instance/recipes-test.db")
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
 
 
 class ProductionConfig(Config):
     DEBUG = False
+    DATABASE = os.environ.get("PROD_DATABASE_PATH", "instance/recipes.db")
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
 
 
 config_by_name = {
