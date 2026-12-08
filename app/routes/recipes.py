@@ -4,8 +4,6 @@ from flask import Blueprint, g, jsonify, request
 from ..auth_helpers import get_db, is_owner_or_admin, login_required
 from ..services.recipe_service import list_recipes_for_user, list_public_recipes, get_recipe_for_user
 
-
-
 recipes_bp = Blueprint("recipes", __name__)
 
 
@@ -21,6 +19,7 @@ def recipe_to_dict(row):
 
 
 @recipes_bp.get("")
+@login_required
 def list_recipes():
     user = g.current_user
     recipes = list_recipes_for_user(user)
@@ -32,6 +31,7 @@ def get_public_recipes():
     return jsonify(recipes)
 
 @recipes_bp.get("/<int:recipe_id>")
+@login_required
 def get_recipe(recipe_id):
     user = g.current_user
     body, status = get_recipe_for_user(recipe_id, user)
@@ -73,7 +73,7 @@ def update_recipe(recipe_id):
     row = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
     if row is None:
         return jsonify({"error": "recipe not found"}), 404
-    if not is_owner_or_admin(row):
+    if not is_owner_or_admin(row, g.current_user):
         return jsonify({"error": "you can only edit your own recipes"}), 403
     data = request.get_json(silent=True)
     if not data:
@@ -105,7 +105,7 @@ def delete_recipe(recipe_id):
     row = db.execute("SELECT * FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
     if row is None:
         return jsonify({"error": "recipe not found"}), 404
-    if not is_owner_or_admin(row):
+    if not is_owner_or_admin(row, g.current_user):
         return jsonify({"error": "you can only delete your own recipes"}), 403
     db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
     db.commit()
