@@ -1,18 +1,21 @@
+from sqlalchemy.orm import Mapped, mapped_column
+
 from .extensions import db
+
 
 class User(db.Model):
     __tablename__ = "users"
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String, nullable=False, unique=True)
-    password_hash = db.Column(db.String, nullable=False)
-    role = db.Column(db.String, nullable=False, default="user")
-    
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(nullable=False, unique=True)
+    password_hash: Mapped[str] = mapped_column(nullable=False)
+    role: Mapped[str] = mapped_column(nullable=False, default="user")
+
 
 class Recipe(db.Model):
     __tablename__ = "recipes"
-    id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String, nullable=False, unique=True)
-    ingredients = db.Column(db.String, nullable=False)
-    instructions = db.Column(db.String, nullable=False, default="")
-    is_public = db.Column(db.Integer, nullable=False, default=1)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(nullable=False, unique=True)
+    ingredients: Mapped[str] = mapped_column(nullable=False)
+    instructions: Mapped[str] = mapped_column(nullable=False, default="")
+    is_public: Mapped[int] = mapped_column(nullable=False, default=1)
+    user_id: Mapped[int] = mapped_column(db.ForeignKey("users.id"), nullable=False)

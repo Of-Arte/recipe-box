@@ -4,30 +4,14 @@ Seeds three demo accounts (see README) and three recipes, one of them private.
 Passwords are stored ONLY as werkzeug hashes.
 """
 
-import sqlite3
-
 from werkzeug.security import generate_password_hash
 
+from app.extensions import db
+from app.models import Recipe, User
+
+
 def init_db(app):
-    """Initialize the database connection and create tables if they don't exist."""
-
-    SCHEMA = """
-    CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY,
-        username TEXT NOT NULL UNIQUE,
-        password_hash TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'user'
-    );
-
-    CREATE TABLE IF NOT EXISTS recipes (
-        id INTEGER PRIMARY KEY,
-        title TEXT NOT NULL UNIQUE,
-        ingredients TEXT NOT NULL,
-        instructions TEXT NOT NULL DEFAULT '',
-        is_public INTEGER NOT NULL DEFAULT 1,
-        user_id INTEGER NOT NULL REFERENCES users(id)
-    );
-    """
+    """Create tables if they don't exist and seed demo data if empty."""
 
     USERS = [
         ("admin", "admin-pass-123", "admin"),
@@ -60,29 +44,35 @@ def init_db(app):
         ),
     ]
 
-    db_path = app.config["DATABASE"]
-    connection = sqlite3.connect(db_path)
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.executescript(SCHEMA)
+    with app.app_context():
+        db.create_all()
 
-    existing_users = connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    if existing_users == 0:
-        connection.executemany(
-            "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-            [(u, generate_password_hash(p), r) for (u, p, r) in USERS],
-        )
-        ids = {
-            row[0]: row[1]
-            for row in connection.execute("SELECT username, id FROM users")
-        }
-        connection.executemany(
-            "INSERT INTO recipes (title, ingredients, instructions, is_public, user_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            [(t, i, s, p, ids[owner]) for (t, i, s, p, owner) in RECIPES],
-        )
-        connection.commit()
-        print(f"Created recipes.db: {len(USERS)} users and {len(RECIPES)} recipes.")
-        print("Demo logins: " + ", ".join(f"{u} / {p}" for (u, p, _) in USERS))
-    else:
-        print(f"Current DB already has {existing_users} users - nothing to do.")
-    connection.close()
+        existing_users = User.query.count()
+        if existing_users == 0:
+            users_by_name = {
+                u: User(
+                    username=u,
+                    password_hash=generate_password_hash(p),
+                    role=r,
+                )
+                for (u, p, r) in USERS
+            }
+            db.session.add_all(users_by_name.values())
+            db.session.flush()
+
+            recipes = [
+                Recipe(
+                    title=t,
+                    ingredients=i,
+                    instructions=s,
+                    is_public=p,
+                    user_id=users_by_name[owner].id,
+                )
+                for (t, i, s, p, owner) in RECIPES
+            ]
+            db.session.add_all(recipes)
+            db.session.commit()
+            print(f"Created DB: {len(USERS)} users and {len(RECIPES)} recipes.")
+            print("Demo logins: " + ", ".join(f"{u} / {p}" for (u, p, _) in USERS))
+        else:
+            print(f"Current DB already has {existing_users} users - nothing to do.")
