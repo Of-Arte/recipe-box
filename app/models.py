@@ -1,7 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column
-
 from .extensions import db
-
 
 class User(db.Model):
     __tablename__ = "users"
@@ -9,6 +7,7 @@ class User(db.Model):
     username: Mapped[str] = mapped_column(nullable=False, unique=True)
     password_hash: Mapped[str] = mapped_column(nullable=False)
     role: Mapped[str] = mapped_column(nullable=False, default="user")
+    recipes = db.relationship("Recipe", back_populates="user")
 
 class Recipe(db.Model):
     __tablename__ = "recipes"
@@ -18,3 +17,4 @@ class Recipe(db.Model):
     instructions: Mapped[str] = mapped_column(nullable=False, default="")
     is_public: Mapped[int] = mapped_column(nullable=False, default=1)
     user_id: Mapped[int] = mapped_column(db.ForeignKey("users.id"), nullable=False)
+    user = db.relationship("User", back_populates="recipes") 

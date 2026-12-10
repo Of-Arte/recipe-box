@@ -1,4 +1,5 @@
 import jwt
+
 from functools import wraps
 from flask import current_app, g, jsonify, request
 
@@ -44,9 +45,4 @@ def admin_required(view):
     return wrapper
 
 def is_owner_or_admin(recipe, user):
-    if user is None:
-        return False
-    owner_id = recipe if isinstance(recipe, int) else (
-        recipe.user_id if hasattr(recipe, "user_id") else recipe["user_id"]
-    )
-    return user["id"] == owner_id or user["role"] == "admin"
+    return user["id"] == recipe.user.id or user["role"] == "admin"
