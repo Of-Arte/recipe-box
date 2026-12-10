@@ -11,7 +11,6 @@ def recipe_model_to_dict(recipe: Recipe) -> dict:
         "user_id": recipe.user_id,
     }
 
-
 def list_recipes_for_user(user):
     query = Recipe.query
 
@@ -28,7 +27,6 @@ def list_recipes_for_user(user):
             (Recipe.is_public == 1) | (Recipe.user_id == user["id"])
         ).order_by(Recipe.id).all()
         return [recipe_model_to_dict(r) for r in recipes]
-
 
 def list_public_recipes():
     query = Recipe.query

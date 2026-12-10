@@ -29,7 +29,6 @@ def get_recipe(recipe_id):
     body, status = get_recipe_for_user(recipe_id, user)
     return jsonify(body), status
 
-
 @recipes_bp.post("")
 @login_required
 def create_recipe():
@@ -54,7 +53,6 @@ def create_recipe():
         return jsonify({"error": "a recipe with that title already exists"}), 409
 
     return jsonify(recipe_model_to_dict(recipe)), 201
-
 
 @recipes_bp.patch("/<int:recipe_id>")
 @login_required
@@ -89,7 +87,6 @@ def update_recipe(recipe_id):
         return jsonify({"error": "a recipe with that title already exists"}), 409
 
     return jsonify(recipe_model_to_dict(recipe))
-
 
 @recipes_bp.delete("/<int:recipe_id>")
 @login_required

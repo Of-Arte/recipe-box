@@ -5,7 +5,6 @@ from .routes.auth import auth_bp
 from .routes.recipes import recipes_bp
 from .auth_helpers import load_current_user
 
-
 def create_app(config_name="development"):
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])

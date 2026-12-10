@@ -12,7 +12,6 @@ def log_response(label, response):
     print("Body:", response.get_json(silent=True) or response.data.decode("utf-8", errors="replace"))
     print()
 
-
 with app.test_client() as client:
     # 1. POST /register
     register_res = client.post(

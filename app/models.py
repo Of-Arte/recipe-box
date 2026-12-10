@@ -10,7 +10,6 @@ class User(db.Model):
     password_hash: Mapped[str] = mapped_column(nullable=False)
     role: Mapped[str] = mapped_column(nullable=False, default="user")
 
-
 class Recipe(db.Model):
     __tablename__ = "recipes"
     id: Mapped[int] = mapped_column(primary_key=True)
