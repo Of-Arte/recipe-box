@@ -1,4 +1,3 @@
-import sqlite3
 import jwt
 from functools import wraps
 from flask import current_app, g, jsonify, request
