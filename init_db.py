@@ -4,6 +4,7 @@ Seeds three demo accounts (see README) and three recipes, one of them private.
 Passwords are stored ONLY as werkzeug hashes.
 """
 
+from flask_migrate import upgrade
 from werkzeug.security import generate_password_hash
 
 from app.extensions import db
@@ -45,7 +46,7 @@ def init_db(app):
     ]
 
     with app.app_context():
-        db.create_all()
+        upgrade()
 
         existing_users = User.query.count()
         if existing_users == 0:

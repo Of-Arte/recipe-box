@@ -2,4 +2,5 @@ flask
 pyjwt
 python-dotenv
 flask_sqlalchemy
+flask-migrate
 
