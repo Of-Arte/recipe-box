@@ -8,8 +8,6 @@ class Config:
     JWT_SECRET = os.environ.get("JWT_SECRET")
     JWT_ALGORITHM = "HS256"
     TOKEN_TTL_MINUTES = 60
-    DATABASE = os.environ.get("DATABASE_PATH", "instance/recipes.db")
-    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
 class DevelopmentConfig(Config):
