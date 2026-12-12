@@ -1,6 +1,6 @@
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
-from ..extensions import db
+from ..extensions import db, cache
 from ..models import Recipe
 from ..auth_helpers import is_owner_or_admin, login_required
 from ..services.recipe_service import (
@@ -12,12 +12,14 @@ from ..services.recipe_service import (
 
 recipes_bp = Blueprint("recipes", __name__)
 
+@cache.cached(timeout=60)
 @recipes_bp.get("")
 def list_recipes():
     user = g.current_user
     recipes = list_recipes_for_user(user)
     return jsonify(recipes)
 
+@cache.cached(timeout=60)
 @recipes_bp.get("/public")
 def get_public_recipes():
     recipes = list_public_recipes()

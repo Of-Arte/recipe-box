@@ -14,6 +14,8 @@ class DevelopmentConfig(Config):
     DEBUG = True
     DATABASE = os.environ.get("DEV_DATABASE_PATH", "instance/recipes-dev.db")
     SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
+    CACHE_TYPE = "SimpleCache"
+    CACHE_DEFAULT_TIMEOUT = 60  # seconds
 
 class TestingConfig(Config):
     TESTING = True
