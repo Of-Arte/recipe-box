@@ -1,9 +1,8 @@
-from app import create_app
-from init_db import init_db
+from app import create_app 
+
+# runs with python3 -m tests.test_client
 
 app = create_app("testing")
-init_db(app)
-
 
 def log_response(label, response):
     """Print the endpoint label, status code, and parsed response body."""
