@@ -3,4 +3,4 @@ pyjwt
 python-dotenv
 flask_sqlalchemy
 flask-migrate
-
+flask-caching

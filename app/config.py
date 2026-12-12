@@ -25,6 +25,8 @@ class ProductionConfig(Config):
     DATABASE = os.environ.get("PROD_DATABASE_PATH", "instance/recipes.db")
     SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.abspath(DATABASE)}"
 
+config_name = os.environ.get("CONFIG_NAME", "development")
+
 config_by_name = {
     "development": DevelopmentConfig,
     "testing": TestingConfig,
