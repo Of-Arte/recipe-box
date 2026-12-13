@@ -13,3 +13,4 @@ instance/*
 
 # Secrets - never commit these
 .env
+.vscode/*

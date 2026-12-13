@@ -1,4 +1,4 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, g, jsonify, request, url_for
 from sqlalchemy.exc import IntegrityError
 from ..extensions import db, cache
 from ..models import Recipe
@@ -53,6 +53,8 @@ def create_recipe():
     except IntegrityError:
         db.session.rollback()
         return jsonify({"error": "a recipe with that title already exists"}), 409
+
+    cache.delete_cached(list_recipes, path=url_for("recipes.list_recipes"))
 
     return jsonify(recipe_model_to_dict(recipe)), 201
 
