@@ -2,7 +2,7 @@ from flask import Blueprint, g, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 from ..auth_helpers import admin_required, login_required
-from ..extensions import db
+from ..extensions import db, limiter
 from ..models import User
 from ..services.auth_service import issue_token, authenticate_user
 
@@ -25,8 +25,8 @@ def hello():
         }
     )
 
-
 @auth_bp.post("/register")
+@limiter.limit("5 per minute")
 def register():
     data = request.get_json(silent=True) or {}
     username = (data.get("username") or "").strip()
@@ -50,6 +50,7 @@ def register():
 
 
 @auth_bp.post("/login")
+@limiter.limit("5 per minute")
 def login():
     data = request.get_json(silent=True) or {}
     username = (data.get("username") or "").strip()
