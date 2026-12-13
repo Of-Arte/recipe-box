@@ -6,7 +6,6 @@ Passwords are stored ONLY as werkzeug hashes.
 
 from flask_migrate import upgrade
 from werkzeug.security import generate_password_hash
-
 from app.extensions import db
 from app.models import Recipe, User
 
@@ -77,3 +76,10 @@ def init_db(app):
             print("Demo logins: " + ", ".join(f"{u} / {p}" for (u, p, _) in USERS))
         else:
             print(f"Current DB already has {existing_users} users - nothing to do.")
+
+
+if __name__ == "__main__":
+    from app import create_app
+    from app.config import config_name
+
+    init_db(create_app(config_name))
