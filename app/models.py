@@ -19,4 +19,17 @@ class Recipe(db.Model):
     is_public: Mapped[int] = mapped_column(nullable=False, default=1)
     user_id: Mapped[int] = mapped_column(db.ForeignKey("users.id"), nullable=False)
     user = db.relationship("User", back_populates="recipes")
+    tags = db.relationship("Tag", secondary="recipe_tags", back_populates="recipes")
 
+
+class Tag(db.Model):
+    __tablename__ = "tags"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(nullable=False, unique=True)
+    recipes = db.relationship("Recipe", secondary="recipe_tags", back_populates="tags")
+
+
+class RecipeTag(db.Model):
+    __tablename__ = "recipe_tags"
+    recipe_id: Mapped[int] = mapped_column(db.ForeignKey("recipes.id"), primary_key=True)
+    tag_id: Mapped[int] = mapped_column(db.ForeignKey("tags.id"), primary_key=True)

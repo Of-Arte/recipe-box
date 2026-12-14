@@ -1,6 +1,9 @@
-from app import create_app 
+import random
+from app import create_app
 
 # runs with python3 -m tests.test_client
+
+TAG_POOL = ["breakfast", "quick", "vegan", "dessert", "spicy", "gluten-free", "party", "healthy"]
 
 app = create_app("testing")
 
@@ -33,14 +36,16 @@ with app.test_client() as client:
     log_response("GET /recipes", list_res)
 
     # 4. POST /recipes
+    random_tags = random.sample(TAG_POOL, k=random.randint(1, 3))
     create_res = client.post(
         "/recipes",
         headers=auth_headers,
         json={
             "title": "Manual Test Pancakes",
             "ingredients": "flour, milk, eggs",
-            "instructions": "Mix and cook on a griddle.",
+            "instructions": "Mix and cook on a griddle",
             "is_public": True,
+            "tags": random_tags,
         },
     )
     log_response("POST /recipes", create_res)

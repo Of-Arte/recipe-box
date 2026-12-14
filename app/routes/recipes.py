@@ -8,6 +8,9 @@ from ..services.recipe_service import (
     list_public_recipes,
     get_recipe_for_user,
     recipe_model_to_dict,
+    get_all_tags,
+    get_recipe_tags,
+    resolve_tags,
 )
 
 recipes_bp = Blueprint("recipes", __name__)
@@ -31,6 +34,20 @@ def get_recipe(recipe_id):
     body, status = get_recipe_for_user(recipe_id, user)
     return jsonify(body), status
 
+@recipes_bp.get("/tags")
+@login_required
+def list_tags():
+    user = g.current_user
+    body, status = get_all_tags()
+    return jsonify(body), status
+
+@recipes_bp.get("/tags/<int:recipe_id>")
+@login_required
+def get_tag(recipe_id):
+    user = g.current_user
+    body, status = get_recipe_tags(recipe_id)
+    return jsonify(body), status
+
 @recipes_bp.post("")
 @login_required
 def create_recipe():
@@ -39,10 +56,16 @@ def create_recipe():
     if not data or not data.get("title") or not data.get("ingredients"):
         return jsonify({"error": "title and ingredients are required"}), 400
 
+    try:
+        tags = resolve_tags(data.get("tags", []))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
     recipe = Recipe(
         title=data["title"],
         ingredients=data["ingredients"],
         instructions=data.get("instructions", ""),
+        tags=tags,
         is_public=int(bool(data.get("is_public", True))),
         user_id=g.current_user["id"],
     )
@@ -74,7 +97,7 @@ def update_recipe(recipe_id):
     if not data:
         return jsonify({"error": "a JSON body is required"}), 400
 
-    if not any(field in data for field in ("title", "ingredients", "instructions", "is_public")):
+    if not any(field in data for field in ("title", "ingredients", "instructions", "is_public", "tags")):
         return jsonify({"error": "nothing to update"}), 400
 
     for column in ("title", "ingredients", "instructions"):
@@ -83,6 +106,12 @@ def update_recipe(recipe_id):
 
     if "is_public" in data:
         recipe.is_public = int(bool(data["is_public"]))
+
+    if "tags" in data:
+        try:
+            recipe.tags = resolve_tags(data["tags"])
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
 
     try:
         db.session.commit()
